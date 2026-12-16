@@ -11,11 +11,16 @@ import (
 
 func check(t *testing.T, manifest string) (*report, error) {
 	t.Helper()
+	return checkPrefix(t, manifest, defaultNginxPrefix)
+}
+
+func checkPrefix(t *testing.T, manifest, nginxPrefix string) (*report, error) {
+	t.Helper()
 	objs, err := readFile("-", strings.NewReader(manifest))
 	if err != nil {
 		return nil, err
 	}
-	return analyze(objs, 1)
+	return analyze(objs, 1, nginxPrefix)
 }
 
 // kinds returns "KIND annotation" for each finding.
@@ -29,7 +34,12 @@ func kinds(r *report) []string {
 
 func expect(t *testing.T, manifest string, want ...string) *report {
 	t.Helper()
-	r, err := check(t, manifest)
+	return expectPrefix(t, defaultNginxPrefix, manifest, want...)
+}
+
+func expectPrefix(t *testing.T, nginxPrefix, manifest string, want ...string) *report {
+	t.Helper()
+	r, err := checkPrefix(t, manifest, nginxPrefix)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -184,6 +194,60 @@ func TestOldPrefix(t *testing.T) {
 	expect(t, ingress("    ingress.kubernetes.io/ssl-redirect: \"true\"\n", "nginx"), "OLD-PREFIX ingress.kubernetes.io/ssl-redirect")
 	// haproxy-ingress reads ingress.kubernetes.io/ itself.
 	expect(t, ingress("    ingress.kubernetes.io/ssl-redirect: \"true\"\n", "haproxy"))
+}
+
+func TestAnnotationsPrefix(t *testing.T) {
+	const p = "custom.example.com/"
+	// Keys under the custom prefix are checked like nginx.ingress.kubernetes.io/
+	// ones: quiet on an Ingress, UNKNOWN when ingress-nginx doesn't read the
+	// name, and WRONG-KIND elsewhere.
+	expectPrefix(t, p, ingress("    custom.example.com/ssl-redirect: \"true\"\n    custom.example.com/proxy-body-size: 8m\n", "nginx"))
+	r := expectPrefix(t, p, ingress("    custom.example.com/proxy-read-timout: \"60\"\n", "nginx"), "UNKNOWN custom.example.com/proxy-read-timout")
+	if r.Findings[0].Suggestion != "custom.example.com/proxy-read-timeout" || !strings.Contains(r.Findings[0].Message, "Did you mean custom.example.com/proxy-read-timeout?") {
+		t.Errorf("%+v", r.Findings[0])
+	}
+	r = expectPrefix(t, p, service("    custom.example.com/proxy-body-size: 8m\n"), "WRONG-KIND custom.example.com/proxy-body-size")
+	if !strings.Contains(r.Findings[0].Message, "ingress-nginx reads custom.example.com/ annotations from Ingresses") {
+		t.Error(r.Findings[0].Message)
+	}
+	expectPrefix(t, p, deployment("", "        custom.example.com/ssl-redirect: \"true\"\n"), "WRONG-KIND custom.example.com/ssl-redirect")
+	// The default and old prefixes aren't read, so on an nginx Ingress they
+	// are OLD-PREFIX with the custom prefix as the fix, and elsewhere quiet.
+	r = expectPrefix(t, p, ingress("    nginx.ingress.kubernetes.io/ssl-redirect: \"true\"\n    ingress.kubernetes.io/proxy-body-size: 8m\n", "nginx"),
+		"OLD-PREFIX nginx.ingress.kubernetes.io/ssl-redirect", "OLD-PREFIX ingress.kubernetes.io/proxy-body-size")
+	if r.Findings[0].Suggestion != "custom.example.com/ssl-redirect" || r.Findings[1].Suggestion != "custom.example.com/proxy-body-size" ||
+		!strings.Contains(r.Findings[0].Message, "--annotations-prefix=custom.example.com,") {
+		t.Errorf("%+v", r.Findings)
+	}
+	expectPrefix(t, p, ingress("    nginx.ingress.kubernetes.io/ssl-redirect: \"true\"\n    nginx.ingress.kubernetes.io/not-a-key: x\n", "haproxy"))
+	expectPrefix(t, p, service("    nginx.ingress.kubernetes.io/proxy-body-size: 8m\n"))
+	// With --annotations-prefix=ingress.kubernetes.io the roles swap.
+	const old = "ingress.kubernetes.io/"
+	expectPrefix(t, old, ingress("    ingress.kubernetes.io/ssl-redirect: \"true\"\n", "nginx"))
+	r = expectPrefix(t, old, ingress("    nginx.ingress.kubernetes.io/ssl-redirect: \"true\"\n", "nginx"), "OLD-PREFIX nginx.ingress.kubernetes.io/ssl-redirect")
+	if r.Findings[0].Suggestion != "ingress.kubernetes.io/ssl-redirect" {
+		t.Errorf("%+v", r.Findings[0])
+	}
+	// Other families don't change.
+	expectPrefix(t, p, deployment("    prometheus.io/scrape: \"true\"\n", ""), "ON-WORKLOAD prometheus.io/scrape")
+}
+
+func TestAnnotationsPrefixFlag(t *testing.T) {
+	ing := ingress("    custom.example.com/proxy-read-timout: \"60\"\n", "nginx")
+	var out, errb bytes.Buffer
+	if code := run([]string{"-fail", "-annotations-prefix", "custom.example.com", "-"}, strings.NewReader(ing), &out, &errb); code != 1 || !strings.Contains(out.String(), "UNKNOWN") {
+		t.Errorf("custom prefix: exit %d, output %q, stderr %q", code, out.String(), errb.String())
+	}
+	out.Reset()
+	if code := run([]string{"-fail", "-"}, strings.NewReader(ing), &out, &errb); code != 0 {
+		t.Errorf("default prefix: exit %d, output %q", code, out.String())
+	}
+	for _, bad := range []string{"", "custom.example.com/", "a b"} {
+		errb.Reset()
+		if code := run([]string{"-annotations-prefix", bad, "-"}, strings.NewReader(ing), &out, &errb); code != 2 || !strings.Contains(errb.String(), "not an annotation prefix") {
+			t.Errorf("%q: exit %d, stderr %q", bad, code, errb.String())
+		}
+	}
 }
 
 func TestNonFunctional(t *testing.T) {
