@@ -166,6 +166,17 @@ A file cut off partway, or the output of a failed `helm template` saved as the m
 - `-json` prints the counts and every finding with its kind, file, line, object, annotation, place, message and suggestion.
 - Exit code 2 means bad usage. **Exit code 3 means the input can't be trusted**, with or without `-fail`: a path that doesn't exist, an empty file, a file that isn't UTF-8 text or doesn't end with a newline, YAML or JSON that doesn't parse, command output or an error message instead of manifests, a file that ends with a field annogap reads and no value, an unrendered Helm chart, template or kustomization, a document that isn't a Kubernetes object, an annotation value that isn't a string (the API server rejects it), or a workload, Pod, Service or Ingress missing a field the API server requires. It prints why and no result.
 
+## GitHub Actions
+
+Copy [`examples/github-action.yml`](examples/github-action.yml) to `.github/workflows/annogap.yml` in the repository that holds your chart. It checks out your chart and annogap, sets up Go and Helm, renders the chart into a file, and then checks that file:
+
+```sh
+helm template my-release ./charts/my-chart > rendered.yaml
+sh .annogap/plugin/scripts/run.sh -fail rendered.yaml
+```
+
+Adjust the chart path, release name and any values files in the render step to match your setup. With `-fail`, findings make annogap exit `1` and fail the job. Exit code `3` means the input could not be trusted: the rendered file is empty, is not YAML, or otherwise looks like a failed render, so fix the render step first instead of reading annotation findings from it. Exit code `2` is bad usage.
+
 ## What it reports
 
 | Kind | Meaning |
