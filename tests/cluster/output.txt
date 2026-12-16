@@ -1,0 +1,25 @@
+kubectl v1.34.2, kube-apiserver and kube-controller-manager v1.34.2, helm v3.19.0
+
+1. Annotations on a workload's own metadata don't reach its Pods (examples/shop/app.yaml)
+  Deployment api: checksum/config prometheus.io/port prometheus.io/scrape 
+  its Pod:        kubectl.kubernetes.io/default-container 
+  StatefulSet worker's Pod: karpenter.sh/do-not-evict prometheus.io/scrap seccomp.security.alpha.kubernetes.io/pod 
+  CronJob cleanup's Job (kubectl create job --from): cluster-autoscaler.kubernetes.io/safe-to-evict 
+  that Job's Pod: 
+2. The API server's answer to the seccomp annotation
+  Warning: spec.template.metadata.annotations[seccomp.security.alpha.kubernetes.io/pod]: non-functional in v1.27+; use the "seccompProfile" field instead
+3. A checksum/ annotation only rolls out new Pods from the pod template
+  ReplicaSets before: 1
+  after changing checksum/config in the Deployment's metadata: 1
+  after changing it in spec.template.metadata.annotations: 2
+4. Helm hook annotations in a Job's pod template (tests/cluster/chart)
+  helm get hooks broken: 0 hooks
+  helm get manifest broken: kind: Job 
+  helm upgrade with a new image tag:
+    Error: UPGRADE FAILED: cannot patch "migrate" with kind Job: Job.batch "migrate" is invalid: spec.template: Invalid value: {...}: field is immutable
+  with the annotations in the Job's own metadata (installed with --no-hooks, as no kubelet runs the Job):
+  helm get hooks fixed: 1 hook, 0 objects in the manifest
+5. annogap on the live objects (kubectl get -o yaml), after the steps above
+  annogap: read 1 file, 13 objects and 34 annotations, 23 with a reader annogap
+  knows. 15 problems.
+  by kind: 4 NON-FUNCTIONAL, 1 OLD-PREFIX, 2 ON-TEMPLATE, 4 ON-WORKLOAD, 2 TYPO, 1 UNKNOWN, 1 WRONG-KIND

@@ -1,0 +1,22 @@
+# Placeholder values used to render the meet chart. Not real credentials.
+cluster:
+  ingress:
+    type: nginx
+  routingMode: ingress
+externalLivekit:
+  apiKey: example
+  apiSecret: example
+  host: livekit.example.com
+externalRedis:
+  password: example
+  host: redis
+externalDatabase:
+  password: example
+authentication:
+  client:
+    client_id: meet
+    client_secret: example
+  claims:
+    given_name: given_name
+meet_backend:
+  secretKey: example

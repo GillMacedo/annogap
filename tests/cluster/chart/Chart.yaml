@@ -1,0 +1,4 @@
+apiVersion: v2
+name: hookplace
+description: Made-up chart for tests/cluster/verify.sh. A Job with Helm hook annotations in the pod template (placement=template) or in its own metadata (placement=top).
+version: 0.1.0

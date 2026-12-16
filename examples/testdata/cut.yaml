@@ -1,0 +1,19 @@
+# The shop service from examples/shop with every annotation where its reader
+# looks. annogap must stay quiet here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: shop
+  annotations:
+    deployment.kubernetes.io/revision: "7"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+      annotations:

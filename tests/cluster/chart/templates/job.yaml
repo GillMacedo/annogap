@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  {{- if eq .Values.placement "top" }}
+  annotations:
+    helm.sh/hook: pre-upgrade,post-install
+    helm.sh/hook-delete-policy: before-hook-creation
+  {{- end }}
+spec:
+  template:
+    metadata:
+      {{- if eq .Values.placement "template" }}
+      annotations:
+        helm.sh/hook: pre-upgrade,post-install
+        helm.sh/hook-delete-policy: before-hook-creation
+      {{- end }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: registry.example.com/shop/api:{{ .Values.tag }}

@@ -1,0 +1,10 @@
+# Architecture
+
+annogap is one Go program in `plugin/scripts`, standard library only, so the plugin can build it with `go build` from its files and nothing else.
+
+1. **Load** (`load.go`, `yamlnode.go`, `yaml_*.go`). Expands directories into `.yaml`, `.yml` and `.json` files, refuses Helm charts, kustomizations and unrendered templates, and parses each file with the copied go-yaml v2 parser (or `encoding/json`) into values that keep their line numbers. A file that is empty, isn't UTF-8, doesn't end with a newline, ends with a field annogap reads and no value, or looks like an error message is refused. Every document must be a Kubernetes object or a `List`.
+2. **Collect** (`check.go`). For each object, finds its annotation sets and where each one sits: the object's own metadata (a workload, Pod, Service, Ingress or other kind), a CronJob's `spec.jobTemplate.metadata`, and the pod template. It checks the fields the API server requires (pod templates with named containers that have images, Service ports, Ingress backends) so that a file cut at a line break is refused, and refuses annotation values that aren't strings.
+3. **Check** (`catalog.go`, `check.go`). Each key is looked up in order: removed keys, then the families. A family says which places its reader reads (`readOn`). A key in a place outside `readOn` becomes `ON-WORKLOAD` (a pod annotation on the workload, unless the pod template has it too), `ON-TEMPLATE` (a top-level annotation in a template, unless the object has it too) or `WRONG-KIND`. Keys under `nginx.ingress.kubernetes.io/` that aren't in the list are `UNKNOWN`. Keys no family matches are compared with the known keys and prefixes by edit distance for `TYPO`, and `ingress.kubernetes.io/` keys on nginx Ingresses are `OLD-PREFIX`. Everything else is counted and left alone.
+4. **Report** (`main.go`). Text wrapped at 80 columns, or JSON, and the exit code: 0, 1 with `-fail` and findings, 2 for usage, 3 for untrusted input.
+
+The skill (`plugin/skills/checking-ignored-annotations/SKILL.md`) tells Claude when to render manifests and run `scripts/run.sh`, how to read each kind, and what not to claim.

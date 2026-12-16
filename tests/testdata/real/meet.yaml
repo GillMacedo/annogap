@@ -1,0 +1,744 @@
+# meet chart 0.1.0 from github.com/ritza-co/mijn-bureau-infra at commit f819a7d (helmfile/apps/meet/charts/meet,
+# Apache-2.0 per its Chart.yaml), rendered 2026-12-16 with placeholder values (tests/testdata/meet-values.yaml):
+#   helm dependency build . && helm template meet . -n meet -f meet-values.yaml   (Helm 3.19.0)
+# Its migrate and superuser Jobs put helm.sh/hook in the pod template; pull request 1 in that repo describes the upgrade failure.
+---
+# Source: meet/templates/networkpolicy-backend.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: meet-backend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-backend
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8000
+---
+# Source: meet/templates/networkpolicy-frontend.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: meet-frontend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-frontend
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+---
+# Source: meet/templates/networkpolicy-migrate.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: meet-migrate
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-migrate
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8000
+---
+# Source: meet/templates/networkpolicy-superuser.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: meet-superuser
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-superuser
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8000
+---
+# Source: meet/templates/pdb-backend.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: meet-backend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-backend
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-backend
+---
+# Source: meet/templates/pdb-frontend.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: meet-frontend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-frontend
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-frontend
+---
+# Source: meet/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: meet
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+automountServiceAccountToken: true
+---
+# Source: meet/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: meet
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+type: Opaque
+stringData:
+  DJANGO_SUPERUSER_EMAIL:  admin@example.com
+  DJANGO_SUPERUSER_PASSWORD: admin_password
+---
+# Source: meet/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: meet
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+data:
+  DJANGO_CONFIGURATION: Production
+  DJANGO_SETTINGS_MODULE: meet.settings
+  DJANGO_SECRET_KEY: "example"
+  DJANGO_LANGUAGE_CODE: "en-us"
+  DJANGO_ALLOWED_HOSTS: ""
+  DJANGO_CSRF_TRUSTED_ORIGINS: ""
+  DJANGO_CORS_ALLOW_ALL_ORIGINS: "false"
+  DJANGO_CORS_ALLOWED_ORIGINS: ""
+  DB_HOST: ""
+  DB_NAME: ""
+  DB_USER: ""
+  DB_PASSWORD: "example"
+  DB_PORT: ""
+  REDIS_URL: "redis://default:example@redis:/1"
+  OIDC_RP_CLIENT_ID: "meet"
+  OIDC_RP_CLIENT_SECRET: "example"
+  OIDC_OP_JWKS_ENDPOINT: ""
+  OIDC_OP_AUTHORIZATION_ENDPOINT: ""
+  OIDC_OP_TOKEN_ENDPOINT: ""
+  OIDC_OP_USER_ENDPOINT: ""
+  OIDC_OP_LOGOUT_ENDPOINT: ""
+  OIDC_USERINFO_FULLNAME_FIELDS: "given_name,"
+  OIDC_USERINFO_SHORTNAME_FIELD: "given_name"
+  LIVEKIT_API_KEY: "example"
+  LIVEKIT_API_SECRET: "example"
+  LIVEKIT_API_URL: 
+  RESOURCE_DEFAULT_ACCESS_LEVEL: "restricted"
+  ALLOW_UNREGISTERED_ROOMS: "false"
+  RECORDING_ENABLE: "false"
+  CELERY_BROKER_URL: "redis://default:example@redis:/0"
+  LIVEKIT_FORCE_WSS_PROTOCOL: "true"
+  LIVEKIT_ENABLE_FIREFOX_PROXY_WORKAROUND: "true"
+  LOGIN_REDIRECT_URL: "meet.local"
+  LOGIN_REDIRECT_URL_FAILURE: "meet.local"
+  LOGOUT_REDIRECT_URL: "meet.local"
+  FRONTEND_CUSTOM_CSS_URL: ""
+---
+# Source: meet/templates/service-backend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: meet-backend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-backend
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/component: meet-backend
+---
+# Source: meet/templates/service-frontend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: meet-frontend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-frontend
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/component: meet-frontend
+---
+# Source: meet/templates/deployment-backend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meet-backend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-backend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-backend
+  template:
+    metadata:
+      annotations:
+        checksum/config: 59676e4e4033a52880f713f46d1a4f3781594a9a92a6b2b549686449b5baec0b
+      labels:
+        app.kubernetes.io/instance: meet
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: meet
+        app.kubernetes.io/part-of: meet
+        app.kubernetes.io/version: 1.17.0
+        helm.sh/chart: meet-0.1.0
+        app.kubernetes.io/component: meet-backend
+    spec:
+      
+      serviceAccountName: meet
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: meet
+                    app.kubernetes.io/name: meet
+                    app.kubernetes.io/component: meet
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: meet
+          image: docker.io/lasuite/meet-backend:v1.17.0
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: meet
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http
+              containerPort: 8000
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+            httpGet:
+              path: /__lbheartbeat__
+              port: 8000
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+            httpGet:
+              path: /__lbheartbeat__
+              port: 8000
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# Source: meet/templates/deployment-frontend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meet-frontend
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-frontend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: meet
+      app.kubernetes.io/name: meet
+      app.kubernetes.io/component: meet-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: meet
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: meet
+        app.kubernetes.io/part-of: meet
+        app.kubernetes.io/version: 1.17.0
+        helm.sh/chart: meet-0.1.0
+        app.kubernetes.io/component: meet-frontend
+    spec:
+      
+      serviceAccountName: meet
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: meet
+                    app.kubernetes.io/name: meet
+                    app.kubernetes.io/component: meet
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: meet
+          image: docker.io/lasuite/meet-frontend:v1.17.0
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+            httpGet:
+              path: /
+              port: 8080
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 2
+            httpGet:
+              path: /
+              port: 8080
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# Source: meet/templates/job-migrate.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: meet-migrate
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-migrate
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit:  20
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: meet
+        app.kubernetes.io/instance: meet
+        app.kubernetes.io/component: meet-migrate
+      annotations:
+        helm.sh/hook: post-install,post-upgrade
+        helm.sh/hook-delete-policy: before-hook-creation
+    spec:
+      
+      restartPolicy: OnFailure
+      serviceAccountName: meet
+      containers:
+        - name: meet-migrate
+          env:
+            - name: DB_HOST
+              value: ""
+            - name: DB_NAME
+              value: ""
+            - name: DB_USER
+              value:  ""
+            - name: DB_PASSWORD
+              value:  "example"
+            - name: DB_PORT
+              value: ""
+            - name: DJANGO_CONFIGURATION
+              value: Production
+            - name: DJANGO_SETTINGS_MODULE
+              value: meet.settings
+            - name: DJANGO_SECRET_KEY
+              value: "example"
+          image: docker.io/lasuite/meet-backend:v1.17.0
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+          - /bin/sh
+          args:
+          - -c
+          - |
+            while ! python manage.py check --database default > /dev/null 2>&1
+            do
+              echo "Database not ready"
+              sleep 2
+            done
+            echo "Database is ready"
+          
+            python manage.py migrate --no-input
+---
+# Source: meet/templates/job-superuser.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: meet-superuser
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet-superuser
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit:  20
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: meet
+        app.kubernetes.io/instance: meet
+        app.kubernetes.io/component: meet-superuser
+      annotations:
+        checksum/config: 59676e4e4033a52880f713f46d1a4f3781594a9a92a6b2b549686449b5baec0b
+        helm.sh/hook: post-install,post-upgrade
+        helm.sh/hook-delete-policy: before-hook-creation
+    spec:
+      
+      restartPolicy: OnFailure
+      serviceAccountName: meet
+      containers:
+        - name: meet-superuser
+          env:
+            - name: DB_HOST
+              value: ""
+            - name: DB_NAME
+              value: ""
+            - name: DB_USER
+              value:  ""
+            - name: DB_PASSWORD
+              value:  "example"
+            - name: DB_PORT
+              value: ""
+            - name: DJANGO_CONFIGURATION
+              value: Production
+            - name: DJANGO_SETTINGS_MODULE
+              value: meet.settings
+            - name: DJANGO_SECRET_KEY
+              value: "example"
+          envFrom:
+            - secretRef:
+                name: meet
+          image: docker.io/lasuite/meet-backend:v1.17.0
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+          - /bin/sh
+          args:
+          - -c
+          - |
+            python manage.py createsuperuser --email $DJANGO_SUPERUSER_EMAIL --password $DJANGO_SUPERUSER_PASSWORD
+---
+# Source: meet/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: meet
+  namespace: "meet"
+  labels:
+    app.kubernetes.io/instance: meet
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: meet
+    app.kubernetes.io/part-of: meet
+    app.kubernetes.io/version: 1.17.0
+    helm.sh/chart: meet-0.1.0
+    app.kubernetes.io/component: meet
+spec:
+  rules:
+    - host: meet.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: meet-frontend
+                port:
+                  name: http
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: meet-backend
+                port:
+                  name: http
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: meet-backend
+                port:
+                  name: http
+          - path: /static
+            pathType: Prefix
+            backend:
+              service:
+                name: meet-backend
+                port:
+                  name: http

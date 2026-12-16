@@ -1,0 +1,14 @@
+{
+  "name": "annogap-marketplace",
+  "description": "Marketplace for annogap, which finds Kubernetes annotations that nothing reads where they are.",
+  "owner": {
+    "name": "Giulliano Macedo"
+  },
+  "plugins": [
+    {
+      "name": "annogap",
+      "source": "./plugin",
+      "description": "Find Kubernetes annotations that nothing reads where they are: prometheus.io, cluster-autoscaler, Karpenter, Vault and checksum annotations on a Deployment instead of its pod template, Helm hooks in a pod template, Service and Ingress annotations on the wrong kind, keys ingress-nginx doesn't know, removed keys and typos."
+    }
+  ]
+}

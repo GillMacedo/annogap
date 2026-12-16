@@ -1,0 +1,13 @@
+{
+  "name": "annogap",
+  "version": "0.1.0",
+  "description": "Find Kubernetes annotations that nothing reads where they are: prometheus.io, cluster-autoscaler, Karpenter, Vault and checksum annotations on a Deployment instead of its pod template, Helm hooks in a pod template, Service and Ingress annotations on the wrong kind, keys ingress-nginx doesn't know, removed keys and typos.",
+  "author": {
+    "name": "Giulliano Macedo",
+    "url": "https://github.com/GillMacedo"
+  },
+  "homepage": "https://github.com/GillMacedo/annogap",
+  "repository": "https://github.com/GillMacedo/annogap",
+  "license": "MIT",
+  "keywords": ["kubernetes", "annotations", "helm", "helm-hooks", "prometheus", "ingress-nginx", "cluster-autoscaler", "karpenter", "manifests", "code-review"]
+}
