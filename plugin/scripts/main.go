@@ -31,8 +31,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fail := fs.Bool("fail", false, "exit 1 when there are findings")
 	asJSON := fs.Bool("json", false, "print JSON")
 	showVersion := fs.Bool("version", false, "print the version and exit")
+	prefix := fs.String("annotations-prefix", strings.TrimSuffix(defaultNginxPrefix, "/"), "the prefix ingress-nginx reads annotations under (its --annotations-prefix flag)")
 	fs.Usage = func() {
-		fmt.Fprintf(stderr, "Usage: annogap [-fail] [-json] FILE_OR_DIR... (- for stdin)\n\nReports Kubernetes annotations that nothing reads where they are.\n\n")
+		fmt.Fprintf(stderr, "Usage: annogap [-fail] [-json] [-annotations-prefix PREFIX] FILE_OR_DIR... (- for stdin)\n\nReports Kubernetes annotations that nothing reads where they are.\n\n")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -45,13 +46,17 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "annogap", version)
 		return 0
 	}
+	if *prefix == "" || strings.ContainsAny(*prefix, "/ \t\n") {
+		fmt.Fprintf(stderr, "annogap: -annotations-prefix %q is not an annotation prefix: give it as ingress-nginx's --annotations-prefix takes it, such as nginx.ingress.kubernetes.io\n", *prefix)
+		return 2
+	}
 	paths := fs.Args()
 	if len(paths) == 0 {
 		fmt.Fprintln(stderr, "annogap: give the rendered manifests to check: files, directories or - for stdin")
 		fs.Usage()
 		return 2
 	}
-	r, err := load(paths, stdin)
+	r, err := load(paths, stdin, *prefix+"/")
 	if err != nil {
 		var u errUntrusted
 		if errors.As(err, &u) {
@@ -74,7 +79,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func load(paths []string, stdin io.Reader) (*report, error) {
+func load(paths []string, stdin io.Reader, nginxPrefix string) (*report, error) {
 	stdinUsed := 0
 	for _, p := range paths {
 		if p == "-" {
@@ -96,7 +101,7 @@ func load(paths []string, stdin io.Reader) (*report, error) {
 		}
 		objs = append(objs, got...)
 	}
-	return analyze(objs, len(files))
+	return analyze(objs, len(files), nginxPrefix)
 }
 
 func writeText(w io.Writer, r *report) {

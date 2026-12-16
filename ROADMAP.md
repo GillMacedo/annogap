@@ -9,7 +9,6 @@
 - Values for the keys whose format is documented: booleans that must be `"true"` or `"false"`, durations, and `prometheus.io/port` that must be a number.
 - Load balancer annotations on a Service that isn't `type: LoadBalancer`.
 - ingress-nginx annotations on an Ingress whose class belongs to another controller, once the Traefik and NGINX Gateway Fabric compatibility layers are checked.
-- A `-annotations-prefix` flag for ingress-nginx run with a custom prefix.
 - A GitHub Action example that renders a chart and runs annogap with `-fail`.
 
 ## Not planned

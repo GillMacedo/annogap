@@ -159,11 +159,12 @@ A file cut off partway, or the output of a failed `helm template` saved as the m
 
 ## Usage
 
-    annogap [-fail] [-json] FILE_OR_DIR... (- for stdin)
+    annogap [-fail] [-json] [-annotations-prefix PREFIX] FILE_OR_DIR... (- for stdin)
 
 - Pass files or directories (every `.yaml`, `.yml` and `.json` below them, skipping hidden folders) or `-` for stdin. Several inputs are read as one set.
 - `-fail` exits 1 when there are findings.
 - `-json` prints the counts and every finding with its kind, file, line, object, annotation, place, message and suggestion.
+- `-annotations-prefix PREFIX` is for ingress-nginx run with `--annotations-prefix=PREFIX`. `PREFIX/` keys are then checked for `UNKNOWN` and `WRONG-KIND` instead of `nginx.ingress.kubernetes.io/` ones, and `OLD-PREFIX` reports `nginx.ingress.kubernetes.io/` and `ingress.kubernetes.io/` keys on an nginx Ingress with `PREFIX/` as the fix. The default is `nginx.ingress.kubernetes.io`.
 - Exit code 2 means bad usage. **Exit code 3 means the input can't be trusted**, with or without `-fail`: a path that doesn't exist, an empty file, a file that isn't UTF-8 text or doesn't end with a newline, YAML or JSON that doesn't parse, command output or an error message instead of manifests, a file that ends with a field annogap reads and no value, an unrendered Helm chart, template or kustomization, a document that isn't a Kubernetes object, an annotation value that isn't a string (the API server rejects it), or a workload, Pod, Service or Ingress missing a field the API server requires. It prints why and no result.
 
 ## What it reports
@@ -207,7 +208,7 @@ Every kind counts for `-fail`. Annotations annogap doesn't know are counted in t
 
 - **Only the readers above.** Linkerd, Stakater Reloader, external-dns, Datadog and other controllers aren't in the catalog yet, so their annotations are never reported, in any place. Istio is limited to `sidecar.istio.io/inject`; `istioctl analyze` checks the rest.
 - **Only places, not values.** `prometheus.io/port: "http"` in the right place isn't checked, and neither is whether a Service with load balancer annotations has `type: LoadBalancer`.
-- **Default reader settings.** A custom Prometheus scrape config can read Deployment metadata through kube-state-metrics or other relabeling, and ingress-nginx can run with another `--annotations-prefix`. annogap assumes the defaults and says so in the messages.
+- **Default reader settings.** A custom Prometheus scrape config can read Deployment metadata through kube-state-metrics or other relabeling, and ingress-nginx can run with another `--annotations-prefix` (pass the same value to `-annotations-prefix`). annogap assumes the defaults and says so in the messages.
 - **Other kinds aren't checked for placement.** Annotations on ConfigMaps, Secrets, CRDs, Gateways and other kinds are only checked for typos and removed keys.
 - **The ingress-nginx list is from its last release.** ingress-nginx was archived in 2026 after controller v1.15.1. Forks or older versions may read keys that annogap reports as `UNKNOWN`; `secure-backends`, for example, was removed years ago.
 - **A file cut exactly between two documents, or inside a list in an object's last fields, can't be detected.** YAML has no end marker. annogap refuses a file that doesn't end with a newline, ends with a field it reads and no value, or has an object missing a field the API server requires, and a test cuts the examples after every line to check that no cut that drops an annotation is accepted. The header shows how many objects and annotations were read, so you can check the counts.

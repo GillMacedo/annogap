@@ -271,7 +271,13 @@ func ingressClass(o *object, top *annSet) string {
 	return ""
 }
 
-func analyze(objs []*object, files int) (*report, error) {
+// defaultNginxPrefix is the prefix ingress-nginx reads annotations under
+// unless it runs with another --annotations-prefix.
+const defaultNginxPrefix = "nginx.ingress.kubernetes.io/"
+
+// analyze checks objs. nginxPrefix is the prefix ingress-nginx reads,
+// with its trailing slash.
+func analyze(objs []*object, files int, nginxPrefix string) (*report, error) {
 	r := &report{Findings: []finding{}}
 	r.Stats.Files = files
 	r.Stats.Objects = len(objs)
@@ -294,7 +300,7 @@ func analyze(objs []*object, files int) (*report, error) {
 				r.Stats.Annotations++
 				v := s.m[k]
 				f := finding{File: o.file, Line: v.line, Object: o.display(), Annotation: k, Where: placeName(s.p, o.kind)}
-				if checkKey(&f, o, s, top, tmpl, k) {
+				if checkKey(&f, o, s, top, tmpl, k, nginxPrefix) {
 					r.Stats.Families++
 				}
 				if f.Kind != "" {
@@ -314,20 +320,42 @@ func analyze(objs []*object, files int) (*report, error) {
 }
 
 // checkKey fills f when key k in set s has no effect. It reports whether
-// annogap knows who reads k.
-func checkKey(f *finding, o *object, s, top, tmpl *annSet, k string) bool {
+// annogap knows who reads k. nginxPrefix is the prefix ingress-nginx reads,
+// with its trailing slash.
+func checkKey(f *finding, o *object, s, top, tmpl *annSet, k, nginxPrefix string) bool {
+	// The catalog lists ingress-nginx keys under the default prefix. With
+	// another prefix, ck is k under the default prefix, and a key under the
+	// default prefix isn't read by ingress-nginx at all.
+	ck, foreign := k, false
+	if nginxPrefix != defaultNginxPrefix {
+		if strings.HasPrefix(k, nginxPrefix) {
+			ck = defaultNginxPrefix + strings.TrimPrefix(k, nginxPrefix)
+		} else if strings.HasPrefix(k, defaultNginxPrefix) {
+			foreign = true
+		}
+	}
+	// withPrefix turns a key from the catalog back into one under nginxPrefix.
+	withPrefix := func(key string) string {
+		if strings.HasPrefix(key, defaultNginxPrefix) {
+			return nginxPrefix + strings.TrimPrefix(key, defaultNginxPrefix)
+		}
+		return key
+	}
 	if d := findDead(k); d != nil {
 		f.Kind = kNonFunctional
 		f.Message = fmt.Sprintf("%s is in %s. %s. Fix: %s.", k, f.Where, upper(d.why), d.fix)
 		return true
 	}
-	fam := findFamily(k)
-	if fam != nil && fam.prefix != "" && fam.complete && !fam.knows(strings.TrimPrefix(k, fam.prefix)) {
+	fam := findFamily(ck)
+	if foreign {
+		fam = nil
+	}
+	if fam != nil && fam.prefix != "" && fam.complete && !fam.knows(strings.TrimPrefix(ck, fam.prefix)) {
 		f.Kind = kUnknown
 		f.Message = fmt.Sprintf("%s is not an annotation ingress-nginx reads: it is not in the documented list or in the annotation parsers of the last release (controller v1.15.1). ingress-nginx ignores it.", k)
-		if g := guess(k); g != "" {
-			f.Suggestion = g
-			f.Message += fmt.Sprintf(" Did you mean %s?", g)
+		if g := guess(ck); g != "" {
+			f.Suggestion = withPrefix(g)
+			f.Message += fmt.Sprintf(" Did you mean %s?", f.Suggestion)
 		}
 		return true
 	}
@@ -340,12 +368,16 @@ func checkKey(f *finding, o *object, s, top, tmpl *annSet, k string) bool {
 		}
 	}
 	if fam == nil {
-		if s.p == pIngress && strings.HasPrefix(k, "ingress.kubernetes.io/") {
-			name := strings.TrimPrefix(k, "ingress.kubernetes.io/")
+		if old := otherNginxPrefix(k, nginxPrefix); s.p == pIngress && old != "" {
+			name := strings.TrimPrefix(k, old)
 			if contains(ingressNginxNames, name) && strings.Contains(strings.ToLower(ingressClass(o, top)), "nginx") {
 				f.Kind = kOldPrefix
-				f.Suggestion = "nginx.ingress.kubernetes.io/" + name
-				f.Message = fmt.Sprintf("%s uses the old ingress.kubernetes.io/ prefix on an Ingress of class %q. ingress-nginx reads nginx.ingress.kubernetes.io/ by default (its --annotations-prefix flag), so it ignores this one. Fix: rename it to %s, unless your controller runs with --annotations-prefix=ingress.kubernetes.io.", k, ingressClass(o, top), f.Suggestion)
+				f.Suggestion = nginxPrefix + name
+				if nginxPrefix == defaultNginxPrefix {
+					f.Message = fmt.Sprintf("%s uses the old ingress.kubernetes.io/ prefix on an Ingress of class %q. ingress-nginx reads nginx.ingress.kubernetes.io/ by default (its --annotations-prefix flag), so it ignores this one. Fix: rename it to %s, unless your controller runs with --annotations-prefix=ingress.kubernetes.io.", k, ingressClass(o, top), f.Suggestion)
+				} else {
+					f.Message = fmt.Sprintf("%s uses the %s prefix on an Ingress of class %q. annogap was told that ingress-nginx runs with --annotations-prefix=%s, so it reads only %s keys and ignores this one. Fix: rename it to %s.", k, old, ingressClass(o, top), strings.TrimSuffix(nginxPrefix, "/"), nginxPrefix, f.Suggestion)
+				}
 			}
 			return false
 		}
@@ -387,10 +419,26 @@ func checkKey(f *finding, o *object, s, top, tmpl *annSet, k string) bool {
 		if fix == "" {
 			fix = "move it to an object that reads it"
 		}
+		reader := fam.reader
+		if fam.id == "ingress-nginx" {
+			reader = strings.ReplaceAll(reader, defaultNginxPrefix, nginxPrefix)
+		}
 		f.Kind = kWrongKind
-		f.Message = fmt.Sprintf("%s is on a %s (%s). %s, %s. Fix: %s.", k, kindWord(o.kind, s.p), f.Where, fam.reader, fam.lost, fix)
+		f.Message = fmt.Sprintf("%s is on a %s (%s). %s, %s. Fix: %s.", k, kindWord(o.kind, s.p), f.Where, reader, fam.lost, fix)
 	}
 	return true
+}
+
+// otherNginxPrefix returns the ingress-nginx prefix k uses when it is one
+// ingress-nginx isn't reading (the old ingress.kubernetes.io/, or the
+// default when it runs with another prefix), or "".
+func otherNginxPrefix(k, nginxPrefix string) string {
+	for _, p := range []string{"ingress.kubernetes.io/", defaultNginxPrefix} {
+		if p != nginxPrefix && strings.HasPrefix(k, p) {
+			return p
+		}
+	}
+	return ""
 }
 
 func landsOn(p place) string {
