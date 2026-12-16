@@ -1,0 +1,46 @@
+# Example GitHub Actions workflow: render a Helm chart and check the
+# rendered manifests with annogap.
+#
+# Copy this file to .github/workflows/annogap.yml in the repository that
+# holds your chart, then adjust the chart path, release name and values
+# files in the "Render the chart" step to match your setup.
+#
+# Exit codes from annogap:
+#   0  no findings (or findings without -fail)
+#   1  findings were reported and -fail was passed, so the job fails
+#   2  bad usage (for example, an unknown flag)
+#   3  the input could not be trusted: the rendered file is empty, is not
+#      YAML, or otherwise looks like a failed render. Fix the render step
+#      first; annotation findings from such a file would be meaningless.
+name: annogap
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  annogap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the chart
+        uses: actions/checkout@v4
+
+      - name: Check out annogap
+        uses: actions/checkout@v4
+        with:
+          repository: GillMacedo/annogap
+          path: .annogap
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Render the chart
+        run: helm template my-release ./charts/my-chart > rendered.yaml
+
+      - name: Check annotations with annogap
+        run: sh .annogap/plugin/scripts/run.sh -fail rendered.yaml
